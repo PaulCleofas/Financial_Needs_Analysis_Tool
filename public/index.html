@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suitability Rationale Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #3d7a2e;
+  --green-dark: #2a5720;
+  --green-light: #e8f5e3;
+  --green-mid: #5a9e47;
+  --navy: #1a2340;
+  --slate: #4a5568;
+  --border: #d1ddd0;
+  --cream: #f7f9f6;
+  --gold: #c8971f;
+  --red: #c0392b;
+  --blue-soft: #e8f0fe;
+  --blue-dark: #1a3a8f;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--navy); min-height: 100vh; }
+
+header {
+  background: var(--green-dark); padding: 20px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 4px solid var(--green-mid);
+}
+.header-left { display: flex; align-items: center; gap: 13px; }
+.logo-box { width: 40px; height: 40px; background: var(--green-mid); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+header h1 { font-family: 'Libre Baskerville', serif; color: white; font-size: 1.1rem; line-height: 1.25; }
+header p { color: #a8d49a; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; font-weight: 300; }
+.api-badge { display: flex; align-items: center; gap: 7px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 8px 13px; cursor: pointer; flex-shrink: 0; }
+.api-badge span { color: #a8d49a; font-size: 0.78rem; }
+.api-dot { width: 8px; height: 8px; border-radius: 50%; background: #fc8181; flex-shrink: 0; }
+.api-dot.on { background: #68d391; }
+
+.container { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px; }
+
+.api-panel { display: none; background: white; border: 1.5px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 22px; }
+.api-panel.open { display: block; }
+.api-panel h3 { font-size: 0.78rem; font-weight: 600; color: var(--slate); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+.api-row { display: flex; gap: 8px; }
+.api-row input { flex: 1; padding: 9px 13px; border: 1.5px solid var(--border); border-radius: 7px; font-family: 'DM Sans', sans-serif; font-size: 0.87rem; color: var(--navy); background: var(--cream); }
+.api-row input:focus { outline: none; border-color: var(--green); }
+.btn-xs { padding: 9px 16px; background: var(--green-dark); color: white; border: none; border-radius: 7px; font-family: 'DM Sans', sans-serif; font-size: 0.83rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.btn-xs:hover { background: var(--green); }
+.key-st { font-size: 0.76rem; margin-top: 6px; }
+
+.block { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px; margin-bottom: 18px; }
+.block-title { font-family: 'Libre Baskerville', serif; font-size: 1rem; color: var(--navy); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--border); display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.tag { font-size: 0.68rem; font-family: 'DM Sans', sans-serif; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 9px; border-radius: 20px; }
+.tag-pref { background: var(--green-light); color: var(--green-dark); }
+.tag-other { background: var(--blue-soft); color: var(--blue-dark); }
+
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+label { display: block; font-size: 0.76rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--slate); margin-bottom: 5px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 10px 13px;
+  border: 1.5px solid var(--border); border-radius: 7px;
+  font-family: 'DM Sans', sans-serif; font-size: 0.92rem;
+  color: var(--navy); background: #fafcf9; transition: border-color 0.15s;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--green); background: white; }
+textarea { resize: vertical; min-height: 70px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.hint { font-size: 0.76rem; color: var(--slate); margin-top: 4px; font-style: italic; }
+
+/* Needs analysis total bar */
+.needs-total {
+  background: var(--navy);
+  border-radius: 9px;
+  padding: 14px 18px;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.needs-total .nt-item { text-align: center; }
+.needs-total .nt-label { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: #8da5cc; margin-bottom: 3px; }
+.needs-total .nt-val { font-size: 1rem; font-weight: 600; color: white; font-family: 'Libre Baskerville', serif; }
+.needs-total .nt-val.gap { color: #fc8181; }
+.needs-total .nt-val.covered { color: #68d391; }
+.needs-divider { width: 1px; height: 36px; background: rgba(255,255,255,0.15); }
+
+/* Other plan rows */
+.other-plan { border: 1.5px solid #dde6fb; border-radius: 9px; padding: 16px; margin-bottom: 12px; position: relative; background: #fafcff; }
+.other-plan:last-of-type { margin-bottom: 0; }
+.remove-btn { position: absolute; top: 10px; right: 12px; background: none; border: none; color: #aaa; font-size: 1.1rem; cursor: pointer; padding: 0; line-height: 1; }
+.remove-btn:hover { color: var(--red); }
+.plan-num { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #4a7afa; margin-bottom: 10px; }
+
+.add-btn { display: flex; align-items: center; gap: 6px; background: none; border: 1.5px dashed var(--border); border-radius: 8px; padding: 10px 16px; color: var(--slate); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; cursor: pointer; width: 100%; justify-content: center; transition: all 0.15s; margin-top: 12px; }
+.add-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-light); }
+
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.pills label { padding: 6px 13px; border: 1.5px solid var(--border); border-radius: 20px; font-size: 0.82rem; cursor: pointer; color: var(--navy); transition: all 0.14s; font-weight: 400; text-transform: none; letter-spacing: 0; margin-bottom: 0; }
+.pills input[type=radio] { display: none; }
+.pills label.sel { background: var(--green-dark); color: white; border-color: var(--green-dark); }
+
+.info-box { background: #fff8e6; border: 1.5px solid #f0c040; border-radius: 8px; padding: 11px 14px; margin-top: 10px; font-size: 0.8rem; color: #7a5c10; line-height: 1.6; }
+.info-box.blue { background: #eef6ff; border-color: #a8d4fa; color: #1a3a8f; }
+
+.gen-row { text-align: center; margin: 6px 0; }
+.btn-gen { background: var(--green); color: white; border: none; padding: 14px 48px; font-family: 'Libre Baskerville', serif; font-size: 1rem; font-weight: 700; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 18px rgba(61,122,46,0.28); transition: all 0.2s; }
+.btn-gen:hover { background: var(--green-dark); transform: translateY(-1px); }
+.btn-gen:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.err { background: #fff0f0; border: 1.5px solid #fc8181; border-radius: 9px; padding: 11px 15px; color: #c53030; font-size: 0.87rem; margin: 12px 0; display: none; }
+
+#results { display: none; margin-top: 28px; }
+.res-header { background: var(--green-dark); color: white; padding: 18px 26px; border-radius: 12px 12px 0 0; display: flex; align-items: center; gap: 12px; }
+.res-header h2 { font-family: 'Libre Baskerville', serif; font-size: 1.05rem; }
+.res-header p { font-size: 0.76rem; color: #a8d49a; margin-top: 2px; }
+.res-body { background: white; border: 1px solid var(--border); border-top: none; border-radius: 0 0 12px 12px; padding: 26px; }
+
+.rat-block { margin-bottom: 24px; }
+.rat-lbl { font-size: 0.73rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 7px; display: flex; align-items: center; gap: 7px; }
+.rat-lbl.lc { color: var(--green-dark); }
+.rat-lbl.l1 { color: var(--blue-dark); }
+.rat-lbl.l2 { color: #7a3d0a; }
+.rat-lbl.l3 { color: #555; }
+.rat-lbl.lagent { color: var(--navy); }
+
+.rat-box { background: #f8faf7; border: 1.5px solid var(--border); border-radius: 9px; padding: 15px 58px 28px 16px; font-size: 0.91rem; line-height: 1.8; color: var(--navy); position: relative; white-space: pre-wrap; }
+.rat-box.agent-box { background: #f0f4ff; border-color: #c0d0f0; }
+
+.box-footer { position: absolute; bottom: 8px; right: 10px; display: flex; align-items: center; gap: 8px; }
+.wc-badge { font-size: 0.68rem; color: #aaa; }
+.wc-badge.ok { color: var(--green); }
+.wc-badge.over { color: var(--red); }
+.copy-btn { background: var(--green-dark); color: white; border: none; padding: 4px 11px; border-radius: 6px; font-size: 0.73rem; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; }
+.copy-btn:hover { background: var(--green); }
+.copy-btn.ok { background: var(--gold); }
+
+.needs-summary-bar {
+  background: #f0f7ed;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 14px 18px;
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.nsb-item { text-align: center; }
+.nsb-label { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate); margin-bottom: 3px; }
+.nsb-val { font-size: 0.95rem; font-weight: 600; color: var(--navy); font-family: 'Libre Baskerville', serif; }
+.nsb-val.red { color: var(--red); }
+.nsb-divider { width: 1px; height: 32px; background: var(--border); }
+
+.section-divider { height: 1px; background: var(--border); margin: 22px 0; }
+
+.disclaimer { margin-top: 20px; padding: 12px 15px; background: #f0f4f0; border-radius: 8px; font-size: 0.74rem; color: #718096; line-height: 1.6; border-left: 3px solid var(--green-mid); }
+.btn-reset { display: block; margin: 18px auto 0; padding: 10px 26px; background: transparent; border: 2px solid var(--green-dark); color: var(--green-dark); border-radius: 50px; font-family: 'DM Sans', sans-serif; font-size: 0.87rem; font-weight: 600; cursor: pointer; transition: all 0.17s; }
+.btn-reset:hover { background: var(--green-dark); color: white; }
+
+.loader { display: none; position: fixed; inset: 0; background: rgba(26,35,64,0.52); z-index: 200; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
+.loader.on { display: flex; }
+.spin { width: 50px; height: 50px; border: 4px solid rgba(168,212,154,0.3); border-top-color: #a8d49a; border-radius: 50%; animation: spin 0.85s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loader p { color: white; font-family: 'Libre Baskerville', serif; }
+
+@media(max-width:540px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  header { flex-direction: column; gap: 10px; align-items: flex-start; }
+  .needs-total, .needs-summary-bar { flex-direction: column; align-items: flex-start; }
+  .needs-divider, .nsb-divider { display: none; }
+}
+</style>
+<!-- Firebase SDK -->
+<script defer src="/__/firebase/12.12.0/firebase-app-compat.js"></script>
+<script defer src="/__/firebase/12.12.0/firebase-auth-compat.js"></script>
+<script defer src="/__/firebase/init.js?useEmulator=true"></script>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo-box">📋</div>
+    <div>
+      <h1>Suitability Rationale Generator</h1>
+      <p>Greatway Financial · Licensed Agents</p>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- CLIENT -->
+  <div class="block">
+    <div class="block-title">Client Information</div>
+    <div class="grid-2">
+      <div class="field"><label>Client Name</label><input type="text" id="clientName" placeholder="Jane Smith"></div>
+      <div class="field"><label>Age</label><input type="number" id="clientAge" placeholder="42" min="18" max="90" oninput="checkULCI(); updateNeeds();"></div>
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>Marital Status</label>
+        <select id="marital">
+          <option value="">Select…</option>
+          <option>Single</option><option>Married</option><option>Common-law</option><option>Divorced</option><option>Widowed</option>
+        </select>
+      </div>
+      <div class="field"><label>Dependents</label>
+        <select id="dependents">
+          <option value="">Select…</option>
+          <option>None</option><option>1</option><option>2</option><option>3</option><option>4+</option>
+        </select>
+      </div>
+      <div class="field"><label>Smoker Status</label>
+        <select id="smoker">
+          <option value="">Select…</option>
+          <option>Non-smoker</option><option>Smoker</option><option>Former smoker</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Client's Primary Goal</label>
+      <textarea id="clientNeed" placeholder="e.g. Protect new home and replace income for spouse, build tax-sheltered savings, estate planning…"></textarea>
+    </div>
+  </div>
+
+  <!-- NEEDS ANALYSIS -->
+  <div class="block">
+    <div class="block-title">Total Insurance Needs Analysis</div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Mortgage / Outstanding Debt ($)</label>
+        <input type="number" id="needMortgage" placeholder="470000" oninput="updateNeeds()">
+      </div>
+      <div class="field">
+        <label>Annual Income ($)</label>
+        <input type="number" id="annualIncome" placeholder="80000" oninput="updateNeeds()">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Income Replacement — Years Needed</label>
+        <input type="number" id="incomeYears" placeholder="e.g. 10" min="1" max="40" oninput="updateNeeds()">
+        <div class="hint">How many years should income be replaced?</div>
+      </div>
+      <div class="field">
+        <label>Other Needs ($) <span style="font-weight:400; font-size:0.72rem;">(final expenses, education, etc.)</span></label>
+        <input type="number" id="needOther" placeholder="0" oninput="updateNeeds()">
+      </div>
+    </div>
+    <div class="field">
+      <label>Existing Coverage ($) <span style="font-weight:400; font-size:0.72rem;">(group benefits, other policies)</span></label>
+      <input type="number" id="existingCoverage" placeholder="0" oninput="updateNeeds()">
+    </div>
+    <div class="needs-total" id="needsTotal">
+      <div class="nt-item"><div class="nt-label">Mortgage / Debt</div><div class="nt-val" id="ntMortgage">$0</div></div>
+      <div class="needs-divider"></div>
+      <div class="nt-item"><div class="nt-label">Income Replacement</div><div class="nt-val" id="ntIncome">$0</div></div>
+      <div class="needs-divider"></div>
+      <div class="nt-item"><div class="nt-label">Other Needs</div><div class="nt-val" id="ntOther">$0</div></div>
+      <div class="needs-divider"></div>
+      <div class="nt-item"><div class="nt-label">Less Existing</div><div class="nt-val" id="ntExisting">$0</div></div>
+      <div class="needs-divider"></div>
+      <div class="nt-item"><div class="nt-label">Total Need</div><div class="nt-val" id="ntTotal">$0</div></div>
+    </div>
+  </div>
+
+  <!-- CLIENT PREFERENCE -->
+  <div class="block">
+    <div class="block-title">Client's Chosen Plan <span class="tag tag-pref">Selected</span></div>
+    <div class="grid-2">
+      <div class="field"><label>Carrier</label><input type="text" id="cp_carrier" placeholder="e.g. Ivari"></div>
+      <div class="field"><label>Product Type</label>
+        <select id="cp_type" onchange="checkULCI()">
+          <option value="">Select…</option>
+          <option>Term 10</option><option>Term 20</option><option>Term 30</option>
+          <option>Whole Life</option><option>Universal Life</option>
+          <option>Participating Whole Life</option><option>Critical Illness</option><option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>Face Amount ($)</label><input type="number" id="cp_face" placeholder="500000" oninput="updateNeeds()"></div>
+      <div class="field"><label>Monthly Premium ($)</label><input type="number" id="cp_prem" placeholder="160"></div>
+      <div class="field"><label>Riders / Features</label><input type="text" id="cp_features" placeholder="e.g. Term 10 $400k rider, CI $25k"></div>
+    </div>
+    <div class="field"><label>Why Did the Client Choose This Plan?</label>
+      <textarea id="cp_why" placeholder="e.g. Fits budget, wanted permanent coverage plus term, liked the CI component…"></textarea>
+    </div>
+    <div class="info-box" id="ulNotice" style="display:none">
+      ⚡ <strong>UL Stress Test — will be included:</strong> <span id="ulRateText"></span>
+    </div>
+    <div class="info-box blue" id="ciNotice" style="display:none">
+      🛡️ <strong>CI Limitation — will be included:</strong> Coverage applies to defined conditions only as per policy contract.
+    </div>
+  </div>
+
+  <!-- OTHER PLANS -->
+  <div class="block">
+    <div class="block-title">Other Plans Presented <span class="tag tag-other">Not Selected</span></div>
+    <p style="font-size:0.84rem; color:var(--slate); margin-bottom:14px;">Add the other options you showed the client. Claude will write why each wasn't selected.</p>
+    <div id="otherPlans"></div>
+    <button class="add-btn" onclick="addPlan()">＋ Add Another Plan Presented</button>
+  </div>
+
+  <!-- POLICY REPLACEMENT -->
+  <div class="block">
+    <div class="block-title">Policy Replacement</div>
+    <p style="font-size:0.85rem; color:var(--navy); margin-bottom:8px;">Is this policy replacing an existing policy, or one cancelled/terminated in the past 6 months, or to be cancelled in the next 6 months?</p>
+    <p style="font-size:0.76rem; color:var(--red); margin-bottom:12px;">If yes, a LIRD with Explanation Letter is required. Greatway does not recommend replacing insurance policies.</p>
+    <div class="pills" id="replaceGrp">
+      <label onclick="selPill(this,'replaceGrp')"><input type="radio" name="replace" value="No">No</label>
+      <label onclick="selPill(this,'replaceGrp')"><input type="radio" name="replace" value="Yes">Yes — LIRD &amp; Explanation Letter attached</label>
+    </div>
+  </div>
+
+  <!-- CONTEXT -->
+  <div class="block">
+    <div class="block-title">Additional Context <span style="font-size:0.75rem; font-weight:400; font-family:'DM Sans',sans-serif; color:var(--slate);">(optional)</span></div>
+    <div class="field">
+      <textarea id="context" style="min-height:65px;" placeholder="e.g. Client is self-employed, has employer group coverage of $100k, recently purchased home, pre-existing condition, business owner…"></textarea>
+    </div>
+  </div>
+
+  <div class="err" id="err"></div>
+
+  <div class="gen-row">
+    <button class="btn-gen" id="genBtn" onclick="generate()">Generate Rationale</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="res-header">
+      <span style="font-size:1.8rem">✅</span>
+      <div>
+        <h2>Rationale Ready — Paste into Greatway</h2>
+        <p id="resSub"></p>
+      </div>
+    </div>
+    <div class="res-body">
+      <div class="needs-summary-bar" id="needsSummaryBar" style="display:none">
+        <div class="nsb-item"><div class="nsb-label">Total Identified Need</div><div class="nsb-val" id="rNeedTotal">—</div></div>
+        <div class="nsb-divider"></div>
+        <div class="nsb-item"><div class="nsb-label">Coverage Chosen</div><div class="nsb-val covered" id="rCoverage">—</div></div>
+        <div class="nsb-divider"></div>
+        <div class="nsb-item"><div class="nsb-label">Coverage Gap</div><div class="nsb-val red" id="rGap">—</div></div>
+      </div>
+      <div id="resBody"></div>
+      <div class="disclaimer">
+        <strong>Disclaimer:</strong> This AI-generated content is a drafting aid for licensed insurance professionals only. It does not constitute a binding suitability determination or compliance sign-off. The agent remains responsible for accuracy, carrier guidelines, and regulatory compliance before submission. Client data is processed via the Anthropic API and is not stored by this tool.
+      </div>
+      <button class="btn-reset" onclick="resetAll()">↩ New Assessment</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="loader" id="loader">
+  <div class="spin"></div>
+  <p>Writing rationale…</p>
+</div>
+
+<script>
+// ── API Key — handled server-side by proxy ───────────────────
+// API key is stored securely in Firebase Cloud Functions environment.
+// No key needed in the browser.
+
+// ── Needs Analysis live calc ─────────────────────────────────
+function fmtNum(n) { return n > 0 ? '$' + n.toLocaleString() : '$0'; }
+
+function updateNeeds() {
+  const mortgage = Number(document.getElementById('needMortgage').value) || 0;
+  const income   = Number(document.getElementById('annualIncome').value) || 0;
+  const years    = Number(document.getElementById('incomeYears').value) || 0;
+  const other    = Number(document.getElementById('needOther').value) || 0;
+  const existing = Number(document.getElementById('existingCoverage').value) || 0;
+  const incReplacement = income * years;
+  const total = Math.max(0, mortgage + incReplacement + other - existing);
+
+  document.getElementById('ntMortgage').textContent = fmtNum(mortgage);
+  document.getElementById('ntIncome').textContent   = fmtNum(incReplacement);
+  document.getElementById('ntOther').textContent    = fmtNum(other);
+  document.getElementById('ntExisting').textContent = existing > 0 ? '-' + fmtNum(existing) : '$0';
+  document.getElementById('ntTotal').textContent    = fmtNum(total);
+}
+
+// ── UL / CI notices ──────────────────────────────────────────
+function getULRate(age) {
+  if (age <= 49) return 6;
+  if (age <= 59) return 5;
+  return 4;
+}
+
+function checkULCI() {
+  const type = document.getElementById('cp_type').value;
+  const age  = parseInt(document.getElementById('clientAge').value) || 0;
+  const ulBox = document.getElementById('ulNotice');
+  const ciBox = document.getElementById('ciNotice');
+
+  if (type === 'Universal Life') {
+    ulBox.style.display = 'block';
+    const rate = getULRate(age);
+    document.getElementById('ulRateText').textContent =
+      age > 0 ? `Age ${age} → stress tested at ${rate}% rate of return.` : 'Enter client age to see applicable rate.';
+  } else {
+    ulBox.style.display = 'none';
+  }
+  ciBox.style.display = type === 'Critical Illness' ? 'block' : 'none';
+}
+
+// ── Other Plans ──────────────────────────────────────────────
+let planCount = 0;
+addPlan();
+
+function addPlan() {
+  planCount++;
+  const id = 'op' + planCount;
+  const div = document.createElement('div');
+  div.className = 'other-plan'; div.id = id;
+  div.innerHTML = `
+    <div class="plan-num">Option ${planCount}</div>
+    <button class="remove-btn" onclick="removePlan('${id}')">✕</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+      <div class="field" style="margin:0"><label>Carrier</label><input type="text" placeholder="e.g. Foresters"></div>
+      <div class="field" style="margin:0"><label>Product Type</label>
+        <select><option value="">Select…</option><option>Term 10</option><option>Term 20</option><option>Term 30</option><option>Whole Life</option><option>Universal Life</option><option>Participating Whole Life</option><option>Critical Illness</option><option>Other</option></select>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;">
+      <div class="field" style="margin:0"><label>Face Amount ($)</label><input type="number" placeholder="500000"></div>
+      <div class="field" style="margin:0"><label>Monthly Premium ($)</label><input type="number" placeholder="200"></div>
+      <div class="field" style="margin:0"><label>Riders / Features</label><input type="text" placeholder="e.g. Term 10 $400k rider, CI $25k"></div>
+    </div>
+    <div class="field" style="margin:0"><label>Why wasn't this selected?</label>
+      <textarea style="min-height:70px;" placeholder="e.g. Exceeded budget, no permanent component, client preferred term…"></textarea>
+    </div>`;
+  document.getElementById('otherPlans').appendChild(div);
+}
+
+function removePlan(id) {
+  document.getElementById(id)?.remove();
+  document.querySelectorAll('.other-plan .plan-num').forEach((el, i) => el.textContent = 'Option ' + (i + 1));
+}
+
+function getOtherPlans() {
+  return [...document.querySelectorAll('.other-plan')].reduce((acc, div) => {
+    const inputs = div.querySelectorAll('input');
+    const sel = div.querySelector('select');
+    const textarea = div.querySelector('textarea');
+    const carrier = inputs[0]?.value?.trim();
+    const type = sel?.value;
+    if (carrier || type) acc.push({
+      carrier: carrier || 'Not specified', type: type || 'Not specified',
+      face: inputs[1]?.value ? '$' + Number(inputs[1].value).toLocaleString() : 'Not specified',
+      prem: inputs[2]?.value ? '$' + Number(inputs[2].value).toLocaleString() : 'Not specified',
+      features: inputs[3]?.value?.trim() || '',
+      reason: textarea?.value?.trim() || ''
+    });
+    return acc;
+  }, []);
+}
+
+// ── Pill select ──────────────────────────────────────────────
+function selPill(el, grp) {
+  document.querySelectorAll('#' + grp + ' label').forEach(l => l.classList.remove('sel'));
+  el.classList.add('sel'); el.querySelector('input').checked = true;
+}
+
+// ── Helpers ──────────────────────────────────────────────────
+const g = id => document.getElementById(id)?.value?.trim() || '';
+const fmtField = id => { const v = g(id); return v ? '$' + Number(v).toLocaleString() : 'Not provided'; };
+const radio = name => document.querySelector('input[name="' + name + '"]:checked')?.value || 'Not specified';
+
+function calcNeeds() {
+  const mortgage = Number(g('needMortgage')) || 0;
+  const income   = Number(g('annualIncome')) || 0;
+  const years    = Number(g('incomeYears')) || 0;
+  const other    = Number(g('needOther')) || 0;
+  const existing = Number(g('existingCoverage')) || 0;
+  const incReplacement = income * years;
+  const total = Math.max(0, mortgage + incReplacement + other - existing);
+  const chosen = Number(g('cp_face')) || 0;
+  const gap = Math.max(0, total - chosen);
+  return { mortgage, income, years, incReplacement, other, existing, total, chosen, gap };
+}
+
+// ── Build prompt ─────────────────────────────────────────────
+function buildPrompt(others) {
+  const age = parseInt(g('clientAge')) || 0;
+  const cpType = g('cp_type');
+  const isUL = cpType === 'Universal Life';
+  const isCI = cpType === 'Critical Illness';
+  const ulRate = getULRate(age);
+  const needs = calcNeeds();
+
+  const needsSummary = `
+- Mortgage / Debt: ${needs.mortgage > 0 ? '$' + needs.mortgage.toLocaleString() : 'Not provided'}
+- Annual Income: ${needs.income > 0 ? '$' + needs.income.toLocaleString() : 'Not provided'}
+- Income Replacement Need (${needs.years} years): ${needs.incReplacement > 0 ? '$' + needs.incReplacement.toLocaleString() : 'Not provided'}
+- Other Needs: ${needs.other > 0 ? '$' + needs.other.toLocaleString() : 'None'}
+- Less Existing Coverage: ${needs.existing > 0 ? '-$' + needs.existing.toLocaleString() : '$0'}
+- TOTAL IDENTIFIED NEED: ${needs.total > 0 ? '$' + needs.total.toLocaleString() : 'Not calculated'}
+- Coverage Chosen: ${needs.chosen > 0 ? '$' + needs.chosen.toLocaleString() : 'Not provided'}
+- Coverage Gap: ${needs.gap > 0 ? '$' + needs.gap.toLocaleString() : 'None / Fully covered'}`;
+
+  const ulRule = isUL && age > 0
+    ? `MANDATORY UL DISCLOSURE: Include in the Client Preference rationale that this illustration was stress tested at ${ulRate}% rate of return as required for clients aged ${age} (Greatway compliance: age ≤49 = 6%, age 50–59 = 5%, age ≥60 = 4%).`
+    : '';
+
+  const ciRule = isCI
+    ? `MANDATORY CI DISCLOSURE: Include in the Client Preference rationale that Critical Illness coverage applies to defined conditions only as specified in the policy contract, and does not cover all illnesses or medical events.`
+    : '';
+
+  const otherDisclosures = others.map((p, i) => {
+    let r = '';
+    if (p.type === 'Universal Life' && age > 0) r += `Option ${i+1} is UL — note stress tested at ${ulRate}% rate of return. `;
+    if (p.type === 'Critical Illness') r += `Option ${i+1} is CI — note defined conditions limitation. `;
+    return r;
+  }).filter(Boolean).join(' ');
+
+  const otherText = others.length
+    ? others.map((p, i) => `Option ${i+1}: ${p.carrier} ${p.type} | Face: ${p.face} | Premium: ${p.prem}/mo | Features/Riders: ${p.features || 'None noted'}${p.reason ? ' | Reason not selected: ' + p.reason : ''}`).join('\n')
+    : 'None recorded';
+
+  return `You are a compliance advisor helping a licensed insurance agent at Greatway Financial write suitability rationale for a client file.
+
+CRITICAL WRITING RULES — FOLLOW EXACTLY:
+1. Write in CLIENT-FACING language throughout. The agent is speaking DIRECTLY TO the client. Use "you", "your", "we", "I" — not "the client" or third-person language.
+2. Each rationale section must be 120–150 words. Count carefully.
+3. Every rationale must: (a) connect the product to the client's specific needs, goals and life situation, (b) highlight key benefits, (c) clearly state at least one disadvantage or limitation.
+4. If a coverage gap exists between the total identified need and coverage chosen, ALWAYS mention it in the Client Preference rationale — state the total need, the coverage chosen, the gap amount, and that the client acknowledged and accepted this gap.
+5. ${ulRule || 'No UL stress test required.'}
+6. ${ciRule || 'No CI limitation required.'}
+7. ${otherDisclosures || ''}
+8. For plans NOT selected: explain positively what the product offers, why it was valid to present, then respectfully why it was not the right fit for this client at this time.
+9. For Client Preference: confirm the client reviewed all options, understood the differences, agreed the chosen plan is suitable, and consented to proceed.
+10. Language must be warm, professional, and plain — no jargon, no bullet points inside the rationale text.
+
+AGENT COMMENTS — 200 words, professional advisor's note:
+Cover: (a) why this product is the right long-term fit for this specific client, (b) how it integrates with their financial picture, (c) agent's observations on client's priorities and risk comfort, (d) follow-up actions recommended, (e) forward-looking recommendations. Write in third person for the agent's file.
+
+CLIENT:
+Name: ${g('clientName')} | Age: ${age || 'Not provided'} | Marital: ${g('marital')} | Dependents: ${g('dependents')} | Smoker: ${g('smoker')}
+Primary Goal: ${g('clientNeed') || 'Not specified'}
+Additional Context: ${g('context') || 'None'}
+
+NEEDS ANALYSIS:${needsSummary}
+
+CLIENT'S CHOSEN PLAN:
+Carrier: ${g('cp_carrier')} | Product: ${cpType}
+Face Amount: ${fmtField('cp_face')} | Monthly Premium: ${fmtField('cp_prem')}/mo
+Features/Riders: ${g('cp_features') || 'None noted'}
+Why client chose this: ${g('cp_why') || 'Not specified'}
+
+OTHER PLANS PRESENTED (not selected):
+${otherText}
+
+Policy Replacement: ${radio('replace')}
+
+Respond ONLY with valid JSON (no markdown, no backticks):
+{
+  "clientPreference": "<120-150 word client-facing rationale>",
+  "otherPlans": [
+    { "label": "<Carrier + Product>", "rationale": "<120-150 word client-facing rationale>" }
+  ],
+  "agentComments": "<200-word agent comments in third person>"
+}`;
+}
+
+// ── Validate ─────────────────────────────────────────────────
+function validate(others) {
+  if (!g('clientName')) return 'Please enter the client name.';
+  if (!g('clientAge')) return 'Please enter the client age.';
+  if (!g('cp_carrier') || !g('cp_type')) return 'Please complete the client\'s chosen plan (carrier and product type).';
+  if (others.length === 0) return 'Please add at least one other plan that was presented.';
+  return null;
+}
+
+// ── Generate ─────────────────────────────────────────────────
+async function generate() {
+  const others = getOtherPlans();
+  const errEl = document.getElementById('err');
+  const err = validate(others);
+  if (err) { errEl.textContent = err; errEl.style.display = 'block'; return; }
+  errEl.style.display = 'none';
+
+  document.getElementById('loader').classList.add('on');
+  document.getElementById('genBtn').disabled = true;
+
+  try {
+    const res = await fetch('https://us-central1-suitability-rationale-de909.cloudfunctions.net/anthropicProxy', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: buildPrompt(others) }]
+      })
+    });
+
+    const text = await res.text();
+    console.log('Raw response:', text);
+    const data = JSON.parse(text);
+
+    if (!res.ok) { throw new Error(data.error?.message || 'API error ' + res.status); }
+    const raw = data.content.map(b => b.text || '').join('');
+    const r = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    renderResults(r);
+
+  } catch(e) {
+    errEl.textContent = '⚠ ' + (e.message || 'Something went wrong. Check your API key.');
+    errEl.style.display = 'block';
+  } finally {
+    document.getElementById('loader').classList.remove('on');
+    document.getElementById('genBtn').disabled = false;
+  }
+}
+
+// ── Render ───────────────────────────────────────────────────
+function wc(str) { return (str || '').trim().split(/\s+/).filter(Boolean).length; }
+const labelColors = ['l1','l2','l3'];
+const emojis = ['🔵','🟠','🟣'];
+
+function renderResults(r) {
+  const needs = calcNeeds();
+
+  if (needs.total > 0) {
+    document.getElementById('rNeedTotal').textContent = '$' + needs.total.toLocaleString();
+    document.getElementById('rCoverage').textContent  = '$' + needs.chosen.toLocaleString();
+    document.getElementById('rGap').textContent = needs.gap > 0 ? '$' + needs.gap.toLocaleString() : 'None';
+    document.getElementById('needsSummaryBar').style.display = 'flex';
+  }
+
+  document.getElementById('resSub').textContent =
+    (g('clientName') || '—') + ' · ' + g('cp_carrier') + ' ' + g('cp_type') +
+    (needs.gap > 0 ? ' · Gap: $' + needs.gap.toLocaleString() : '');
+
+  let html = '';
+
+  const cpWC = wc(r.clientPreference);
+  html += ratBlock('🟢', 'lc', 'Client Preference Rationale', 'rcp', r.clientPreference, cpWC, 110, 160, false);
+
+  (r.otherPlans || []).forEach((p, i) => {
+    const w = wc(p.rationale);
+    html += ratBlock(emojis[i] || '⚫', labelColors[i] || 'l3', 'Product Recommendation Rationale — ' + p.label, 'rop' + i, p.rationale, w, 110, 160, false);
+  });
+
+  html += '<div class="section-divider"></div>';
+
+  const agWC = wc(r.agentComments);
+  html += ratBlock('📝', 'lagent', 'Agent Comments — paste into Agent Notes field', 'ragent', r.agentComments, agWC, 180, 220, true);
+
+  document.getElementById('resBody').innerHTML = html;
+
+  [{ id: 'rcp', text: r.clientPreference }, ...( r.otherPlans || []).map((p,i) => ({ id:'rop'+i, text: p.rationale })), { id: 'ragent', text: r.agentComments }]
+    .forEach(item => {
+      const btn = document.querySelector(`[data-copy="${item.id}"]`);
+      if (btn) btn.__copyText = item.text;
+    });
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+}
+
+function ratBlock(emoji, lblClass, label, id, text, wordCount, min, max, isAgent) {
+  const inRange = wordCount >= min && wordCount <= max;
+  return `
+    <div class="rat-block">
+      <div class="rat-lbl ${lblClass}">${emoji} ${label}</div>
+      <div class="rat-box ${isAgent ? 'agent-box' : ''}">${esc(text)}
+        <div class="box-footer">
+          <span class="wc-badge ${inRange ? 'ok' : 'over'}">${wordCount}w${inRange ? ' ✓' : ''}</span>
+          <button class="copy-btn" data-copy="${id}" onclick="doCopy(this, '${id}')">Copy</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+const _texts = {};
+function renderResults_store(r) { /* merged above */ }
+
+function doCopy(btn, id) {
+  const box = btn.closest('.rat-box');
+  const clone = box.cloneNode(true);
+  clone.querySelector('.box-footer')?.remove();
+  const text = clone.textContent.trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied'; btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('ok'); }, 2000);
+  });
+}
+
+function esc(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function resetAll() {
+  document.querySelectorAll('input[type=text], input[type=number], textarea').forEach(el => el.value = '');
+  document.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
+  document.querySelectorAll('.pills label').forEach(l => l.classList.remove('sel'));
+  document.getElementById('otherPlans').innerHTML = '';
+  document.getElementById('ulNotice').style.display = 'none';
+  document.getElementById('ciNotice').style.display = 'none';
+  planCount = 0; addPlan();
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('err').style.display = 'none';
+  updateNeeds();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
