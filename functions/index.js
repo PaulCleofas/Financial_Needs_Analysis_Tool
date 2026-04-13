@@ -3,8 +3,22 @@ const express = require('express');
 const cors = require('cors');
 const { Anthropic } = require('@anthropic-ai/sdk');
 
+const allowedOrigins = [
+  'https://suitability-rationale-de909.web.app',
+  'https://suitability-rationale-de909.firebaseapp.com',
+  'https://sites.google.com'
+];
+
 const app = express();
-app.use(cors({ origin: "https://suitability-rationale-de909.web.app" }));
+app.use(cors({
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  }
+}));
 app.use(express.json());
 
 app.post('/', async (req, res) => {
@@ -24,5 +38,6 @@ app.post('/', async (req, res) => {
   }
 });
 
-exports.anthropicProxy = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"] })
+exports.anthropicProxy = functions
+  .runWith({ secrets: ['ANTHROPIC_API_KEY'] })
   .https.onRequest(app);
